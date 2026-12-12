@@ -19,22 +19,41 @@ def col_idx(ref):  # "AB12" -> 27
     return n - 1
 
 def parse_xlsx(path):
+    """Stream sheet1 (510MB XML / ~1.6M all-areas rows) row-by-row; keep only rows matching
+    OEWS_AREA_TYPES (default national) once the header is known. Never materializes the sheet."""
     z = zipfile.ZipFile(path)
     shared = []
     if "xl/sharedStrings.xml" in z.namelist():
-        root = ET.fromstring(z.read("xl/sharedStrings.xml"))
-        shared = ["".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) for si in root]
-    sheet = sorted(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))[0]
-    rows = []
-    for row in ET.fromstring(z.read(sheet)).iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row"):
+        for _, si in ET.iterparse(z.open("xl/sharedStrings.xml"), events=("end",)):
+            if si.tag.endswith("}si"):
+                shared.append("".join(t.text or "" for t in si.iter() if t.tag.endswith("}t"))); si.clear()
+    sheet = "xl/worksheets/sheet1.xml"
+    want = {v.strip().lower() for v in os.environ.get("OEWS_AREA_TYPES", "National,U.S. Total").split(",")}
+    hdr, rows = None, []
+    for _, row in ET.iterparse(z.open(sheet), events=("end",)):
+        if not row.tag.endswith("}row"): continue
         cells = {}
-        for c in row.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c"):
-            v = c.find("m:v", NS); t = c.find("m:is/m:t", NS)
-            val = (t.text if t is not None else v.text) if (v is not None or t is not None) else ""
+        for c in row:
+            if not c.tag.endswith("}c"): continue
+            v = t = None
+            for ch in c:
+                if ch.tag.endswith("}v"): v = ch.text
+                if ch.tag.endswith("}is"): t = "".join(x.text or "" for x in ch.iter() if x.tag.endswith("}t"))
+            val = t if t is not None else (v or "")
             if c.get("t") == "s" and val != "": val = shared[int(val)]
             cells[col_idx(c.get("r", "A1"))] = val
-        rows.append([cells.get(i, "") for i in range(max(cells, default=-1) + 1)])
-    return rows
+        row.clear()
+        vals = [cells.get(i, "") for i in range(max(cells, default=-1) + 1)]
+        if hdr is None:
+            if any("OCC_TITLE" in str(x) for x in vals) or any(str(x).strip() == "Occupation" for x in vals):
+                hdr = [str(x).strip() for x in vals]
+                print("header:", hdr)
+            continue
+        d = dict(zip(hdr, vals + [""] * (len(hdr) - len(vals))))
+        area = str(d.get("AREA_TYPE") or d.get("AREA") or "").strip()
+        if area.lower() in want or area == "1":  # OEWS area_type 1 = national
+            rows.append(vals)
+    return [hdr] + rows if hdr else rows
 
 def main():
     if os.path.exists(LOCAL) and open(LOCAL, "rb").read(2) != b"PK":
@@ -57,6 +76,7 @@ def main():
         title = d.get("OCC_TITLE") or d.get("Occupation") or ""
         if not title or title.startswith("*"): continue
         pick = lambda *ks: next((d[k] for k in ks if d.get(k) not in (None, "")), "")
+        if str(d.get("NAICS", "")).strip() not in ("000000", "0", ""): continue  # cross-industry slice only
         out.append({"occupation": title, "code": pick("OCC_CODE", "Code"),
                     "mean_wage": pick("A_MEAN", "Mean Wage"), "median_wage": pick("A_MEDIAN", "Median Wage"),
                     "p10": pick("A_PCT10"), "p25": pick("A_PCT25"), "p75": pick("A_PCT75"), "p90": pick("A_PCT90"),
