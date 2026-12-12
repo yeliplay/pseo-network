@@ -1,0 +1,53 @@
+{
+  "skills": {
+    "api-idempotency-retry": {
+      "commit": "0c4e206b1b5967619f9dfe47ca1a6b5e3182d0f9",
+      "computedHash": "c2ba212b9cd5a4257e2fba4267ed3e563565c6d36e2e587d86e4e8a6d6588a10",
+      "installMode": "copy",
+      "skillPath": "skills/api-idempotency-retry/SKILL.md",
+      "source": "samber/developer-platform-skills",
+      "sourceType": "github"
+    },
+    "astro": {
+      "commit": "cb4839f3794189ebf35c55d3ba5d3876dff7acf0",
+      "computedHash": "125dee2aaf517f986de72356842011af0b1641a13bf8c71f226dee2e41c38fe6",
+      "installMode": "copy",
+      "skillPath": "skills/astro/SKILL.md",
+      "source": "astrolicious/agent-skills",
+      "sourceType": "github"
+    },
+    "composio": {
+      "commit": "e567a29e070a73bc99c20421cb5e3e61dc6498f8",
+      "computedHash": "2dbe4ae6bd7458d2c131c3706e2a7770edcf29232d194b5dba81c3f7016b5aac",
+      "installMode": "copy",
+      "skillPath": "skills/composio/SKILL.md",
+      "source": "ComposioHQ/composio",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "9d4d8e9a9070b2cb3438e64477b2f2674f52bce0",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "installMode": "copy",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    },
+    "programmatic-seo": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "f37db3caa28d6e8e7d4bc0b73e65db26cae7dfb15b53d97f58a0f2330bca545b",
+      "installMode": "copy",
+      "skillPath": "skills/programmatic-seo/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "web-scraping": {
+      "commit": "a3571988d7be4e9d70e677006e313e72fe4e8328",
+      "computedHash": "3ad0a9d93ea855cd05237144529fb7cb3317bd75030608771c07c10b34f32548",
+      "installMode": "copy",
+      "skillPath": "dev-toolkit/skills/web-scraping/SKILL.md",
+      "source": "jamditis/claude-skills-journalism",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,11 @@
+---
+import pages from "../data/pages.json";
+const niches = [...new Set(pages.map((p) => p.niche))];
+const labels = { "ev-chargers": "EV Charging Stations by City", "places": "US Places: Area & Nearby Places", "salary": "Occupation Salaries (BLS OEWS)" };
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<title>Data Directories — EV Chargers, US Places, Salaries</title>
+<meta name="description" content="Free data pages built from OpenStreetMap, U.S. Census and BLS sources."/></head>
+<body><main><h1>Data Directories</h1>
+{niches.map((n) => <p><a href={`/${n}/`}>{labels[n] || n}</a> — {pages.filter((p) => p.niche === n).length} pages</p>)}
+</main></body></html>

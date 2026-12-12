@@ -1,0 +1,27 @@
+---
+import pages from "../../data/pages.json";
+export function getStaticPaths() {
+  return pages.map((p) => ({ params: { niche: p.niche, slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props;
+const rows = Object.entries(p.fields).filter(([, v]) => v !== "");
+const cols = p.table.length ? Object.keys(p.table[0]) : [];
+const jsonLd = { "@context": "https://schema.org", "@type": "WebPage", name: p.title, description: p.intro,
+  breadcrumb: { "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+    { "@type": "ListItem", position: 2, name: p.niche, item: `/${p.niche}/` },
+    { "@type": "ListItem", position: 3, name: p.title }] } };
+const siblings = pages.filter((q) => q.niche === p.niche && q.slug !== p.slug).slice(0, 8);
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<title>{p.title}</title><meta name="description" content={p.intro.slice(0, 160)}/>
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} /></head>
+<body><main>
+<p><a href="/">Home</a> / <a href={`/${p.niche}/`}>{p.niche}</a></p>
+<h1>{p.title}</h1><p>{p.intro}</p>
+<table><tbody>{rows.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+{cols.length > 0 && <table><thead><tr>{cols.map((c) => <th>{c}</th>)}</tr></thead>
+<tbody>{p.table.map((r) => <tr>{cols.map((c) => <td>{r[c]}</td>)}</tr>)}</tbody></table>}
+<p>Source: <a href={p.source_url}>{p.source}</a></p>
+<h2>Related</h2><ul>{siblings.map((q) => <li><a href={`/${q.niche}/${q.slug}/`}>{q.title}</a></li>)}</ul>
+</main></body></html>

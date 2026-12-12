@@ -1,0 +1,9 @@
+site/node_modules/
+site/dist/
+data/state.db
+data/raw/oes_nat.xlsx
+ops/.run.lock
+.claude/
+.agents/
+__pycache__/
+site/.astro/

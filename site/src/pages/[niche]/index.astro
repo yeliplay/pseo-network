@@ -1,0 +1,14 @@
+---
+import pages from "../../data/pages.json";
+export function getStaticPaths() {
+  return [...new Set(pages.map((p) => p.niche))].map((niche) => ({
+    params: { niche }, props: { niche, items: pages.filter((p) => p.niche === niche) },
+  }));
+}
+const { niche, items } = Astro.props;
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<title>{niche} directory</title><meta name="description" content={`All ${niche} pages.`}/></head>
+<body><main><h1>{niche}</h1><ul>
+{items.map((p) => <li><a href={`/${p.niche}/${p.slug}/`}>{p.title}</a></li>)}
+</ul></main></body></html>
