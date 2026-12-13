@@ -5,7 +5,8 @@ const labels = { "ev-chargers": "EV Charging Stations by City", "places": "US Pl
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <title>Data Directories — EV Chargers, US Places, Salaries</title>
-<meta name="description" content="Free data pages built from OpenStreetMap, U.S. Census and BLS sources."/></head>
+<meta name="description" content="Free data pages built from OpenStreetMap, U.S. Census and BLS sources."/>
+<meta name="impact-site-verification" content="600024c8-5ce4-4ddf-8a5c-1e8811746ef6" value="600024c8-5ce4-4ddf-8a5c-1e8811746ef6" /></head>
 <body><main><h1>Data Directories</h1>
 {niches.map((n) => <p><a href={`/${n}/`}>{labels[n] || n}</a> — {pages.filter((p) => p.niche === n).length} pages</p>)}
 </main></body></html>
