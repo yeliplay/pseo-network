@@ -104,22 +104,51 @@ def trends_rss(cfg: dict, niche: dict) -> list[tuple[str, str, int]]:
     return out
 
 
+def _reddit_oauth_token() -> str | None:
+    """Script-app password grant (env REDDIT_CLIENT_ID/SECRET/USERNAME/PASSWORD).
+    Fully hands-off in cron; returns None when not configured."""
+    import os
+    cid, sec = os.environ.get("REDDIT_CLIENT_ID"), os.environ.get("REDDIT_CLIENT_SECRET")
+    user, pw = os.environ.get("REDDIT_USERNAME"), os.environ.get("REDDIT_PASSWORD")
+    if not all([cid, sec, user, pw]):
+        return None
+    body = urllib.parse.urlencode({"grant_type": "password", "username": user, "password": pw}).encode()
+    req = urllib.request.Request("https://www.reddit.com/api/v1/access_token", data=body,
+                                 headers={"User-Agent": UA})
+    req.add_header("Authorization", "Basic " + __import__("base64").b64encode(f"{cid}:{sec}".encode()).decode())
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())["access_token"]
+
+
 def reddit_pain_points(cfg: dict, niche: dict, limit: int = 50) -> list[tuple[str, str, int]]:
-    """Public subreddit .json titles containing alternative/vs/how-much signals. Fails soft."""
+    """Subreddit pain-point titles: OAuth search.json when env creds exist (cron-safe),
+    else public .json (usually walled unauthenticated). Fails soft per subreddit."""
     out: list[tuple[str, str, int]] = []
     pat = re.compile(r"alternative| vs\.? |how much|recommend|switching from", re.I)
+    token = None
+    try:
+        token = _reddit_oauth_token()
+    except Exception as e:
+        print(f"  reddit oauth fail: {type(e).__name__} (falling back to public .json)")
     for sub in niche.get("subreddits", []):
         polite(cfg)
-        url = f"https://www.reddit.com/r/{sub}/top.json?limit={limit}&t=week"
         try:
-            data = json.loads(_get(url))
-            posts = data["data"]["children"]
+            if token:
+                q = urllib.parse.quote(f"subreddit:{sub} (alternative OR vs OR pricing OR recommend)")
+                req = urllib.request.Request(
+                    f"https://oauth.reddit.com/search?q={q}&sort=top&t=year&limit={limit}",
+                    headers={"User-Agent": UA, "Authorization": f"bearer {token}"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    posts = json.loads(r.read())["data"]["children"]
+                titles = [(c["data"].get("title") or "") for c in posts]
+            else:
+                data = json.loads(_get(f"https://www.reddit.com/r/{sub}/top.json?limit={limit}&t=week"))
+                titles = [(c["data"].get("title") or "") for c in data["data"]["children"]]
         except Exception as e:
             print(f"  reddit fail r/{sub}: {type(e).__name__} (walled/429 — skipping)")
             continue
-        for rank, ch in enumerate(posts):
-            title = (ch["data"].get("title") or "").strip()
-            if pat.search(title):
+        for rank, title in enumerate(t.strip() for t in titles):
+            if title and pat.search(title):
                 out.append((f"r/{sub}", title.lower(), rank))
     return out
 
