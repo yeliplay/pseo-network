@@ -6,8 +6,8 @@ Runner: `ops/run.py` (SQLite `data/state.db`: attempts, backoff window, dead-let
 ## Run
 ```bash
 python3 ops/selftest.py          # gate check
-python3 ops/run.py               # scrape all niches + enrich (no build)
-python3 ops/run.py --build       # + astro build into site/dist
+python3 ops/run.py               # scrape all niches + enrich + auto-commit/push data (Vercel deploys on push)
+python3 ops/run.py --build       # + local astro build into site/dist (verification only; Vercel builds remotely)
 bash ops/cron.sh                 # cron entrypoint (crontab: 17 */6 * * * ... ops/cron.sh)
 ```
 
@@ -18,7 +18,7 @@ bash ops/cron.sh                 # cron entrypoint (crontab: 17 */6 * * * ... op
 
 ## Deploy (Vercel, $0)
 Repo root = `site/` settings: build `npm run build`, output `dist`. Set `SITE_URL` env to the real domain (sitemap/absolute URLs).
-`site/src/data/pages.json` is committed generated data — after re-running enrich locally, commit it again, or CI will deploy stale pages.
+`site/src/data/pages.json` is committed generated data — `ops/publish.py` (run as the `git_publish` step) auto-commits + pushes it after each enrich, so cron refreshes deploy hands-off. Source-code edits still need a manual commit.
 
 ## Composio (agent-in-loop, not cron)
 GitHub/Gmail/Vercel connected. GSC + Sheets: see PLAN.md auth links (regenerate if expired).

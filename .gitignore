@@ -7,3 +7,6 @@ ops/.run.lock
 .agents/
 __pycache__/
 site/.astro/
+ops/run.log
+ops/health.json
+data/raw/

@@ -1,5 +1,0 @@
-FAIL(retry next cycle) scrape_bls: BLS blocked (non-xlsx response, 70940 bytes). Download oes_nat.xlsx in a browser -> data/raw/oes_nat.xlsx, then re-run.
-
-OK scrape_osm
-OK scrape_census
-OK enrich

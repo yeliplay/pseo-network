@@ -7,8 +7,9 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB, HEALTH, LOCK = (os.path.join(ROOT, p) for p in ("data/state.db", "ops/health.json", "ops/.run.lock"))
 MAX_ATTEMPTS = 5
-STEPS = [("scrape_osm", ["fetch_osm.py"]), ("scrape_census", ["fetch_census.py"]),
-         ("scrape_bls", ["fetch_bls.py"]), ("enrich", None)]  # enrich via generators dir
+STEPS = [("scrape_osm", ["fetch_osm.py"], "scrapers"), ("scrape_census", ["fetch_census.py"], "scrapers"),
+         ("scrape_bls", ["fetch_bls.py"], "scrapers"), ("enrich", ["enrich.py"], "generators"),
+         ("git_publish", ["publish.py"], "ops")]  # commit+push generated data; Vercel auto-deploys
 
 def db():
     os.makedirs(os.path.dirname(DB), exist_ok=True)
@@ -42,9 +43,8 @@ def main():
     ok = True
     try:
         c = db()
-        for name, files in STEPS:
-            if files: ok &= run_step(c, name, [sys.executable, files[0]], os.path.join(ROOT, "scrapers"))
-            else: ok &= run_step(c, name, [sys.executable, "enrich.py"], os.path.join(ROOT, "generators"))
+        for name, files, cwd in STEPS:
+            ok &= run_step(c, name, [sys.executable, files[0]], os.path.join(ROOT, cwd))
         if "--build" in sys.argv:
             ok &= run_step(c, "astro_build", ["npm", "run", "build"], os.path.join(ROOT, "site"))
         c.close()
