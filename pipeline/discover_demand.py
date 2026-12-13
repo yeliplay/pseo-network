@@ -69,16 +69,21 @@ def autocomplete(cfg: dict, niche: dict, limit_queries: int | None = None) -> li
             queries.append(first_mod.format(seed=seed, occupation=seed) + ch)
     if limit_queries:
         queries = queries[:limit_queries]
-    for q in queries:
+
+    def mine(q: str) -> list[tuple[str, str, int]]:
         polite(cfg)
         try:
             data = json.loads(_get(SUGGEST.format(q=urllib.parse.quote(q))))
             suggestions = data[1] if len(data) > 1 else []
         except Exception as e:
             print(f"  autocomplete fail {q!r}: {e}")
-            continue
-        for rank, phrase in enumerate(suggestions):
-            found.append((q, phrase.strip().lower(), rank))
+            return []
+        return [(q, p.strip().lower(), rank) for rank, p in enumerate(suggestions)]
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=cfg.get("autocomplete_workers", 3)) as ex:
+        for batch in ex.map(mine, queries):
+            found.extend(batch)
     return found
 
 

@@ -31,6 +31,22 @@ def _polite(cfg: dict) -> None:
     time.sleep(cfg.get("rate_limit_seconds", 0.4) + random.uniform(0, 0.5))
 
 
+def _fetch_text(cfg: dict, url: str, timeout: int = 30) -> str:
+    """urllib + descriptive UA — Wikimedia/servers that 403 httpx fingerprints accept this."""
+    import urllib.request
+    last = None
+    for i in range(4):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "pseo-pipeline/0.1 (local factual-data collection; contact: site owner)"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "ignore")
+        except Exception as e:
+            last = e
+            time.sleep(min(30, 2 ** i * 2) + random.uniform(0, 1))
+    raise last  # type: ignore[misc]
+
+
 def _fetch(cfg: dict, url: str, timeout: int = 30) -> httpx.Response:
     last = None
     for i in range(4):
@@ -118,7 +134,7 @@ def adapter_html_table(con, cfg, src: dict, limit: int | None) -> int:
     from bs4 import BeautifulSoup
 
     _polite(cfg)
-    soup = BeautifulSoup(_fetch(cfg, src["url"]).text, "html.parser")
+    soup = BeautifulSoup(_fetch_text(cfg, src["url"]), "html.parser")
     records: list[dict] = []
     for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
         try:
@@ -146,7 +162,33 @@ def adapter_html_table(con, cfg, src: dict, limit: int | None) -> int:
     return n
 
 
-ADAPTERS = {"local_jsonl": adapter_local_jsonl, "json_api": adapter_json_api, "html_table": adapter_html_table}
+def adapter_github(con, cfg, src: dict, limit: int | None) -> int:
+    """GitHub topic search (unauthenticated, 10 req/min): factual repo fields as entity data."""
+    import urllib.parse
+    q = urllib.parse.quote(f"topic:{src['topic']} stars:>{src.get('min_stars', 50)}")
+    url = f"https://api.github.com/search/repositories?q={q}&sort=stars&per_page=30"
+    _polite(cfg)
+    data = json.loads(_fetch_text(cfg, url))
+    n = 0
+    for repo in data.get("items", []):
+        if limit and n >= limit:
+            break
+        raw = {"full_name": repo["full_name"], "description": repo.get("description"),
+               "stars": repo["stargazers_count"], "forks": repo["forks_count"],
+               "watchers": repo["watchers_count"], "language": repo.get("language"),
+               "license": (repo.get("license") or {}).get("spdx_id"),
+               "topics": repo.get("topics"), "open_issues": repo["open_issues_count"],
+               "homepage": repo.get("homepage"), "created_at": repo["created_at"],
+               "updated_at": repo["updated_at"], "url": repo["html_url"]}
+        if _put(con, cfg, src["category"], repo["full_name"], raw, repo["html_url"]):
+            n += 1
+        _polite(cfg)
+    con.commit()
+    return n
+
+
+ADAPTERS = {"local_jsonl": adapter_local_jsonl, "json_api": adapter_json_api,
+            "html_table": adapter_html_table, "github": adapter_github}
 
 
 def scrape(con, cfg: dict, limit: int | None = None) -> tuple[int, int]:

@@ -30,7 +30,17 @@ entity_sources:
     category: country
     name_field: name
     limit: 30                            # dry-run/seed size; raise for full runs
-  - type: html_table                     # structured HTML table / JSON-LD extractor (httpx+BS4)
+  - type: github                         # open-source CRM/marketing tools by topic (stars/forks/license/...)
+    topic: crm
+    category: crm
+    min_stars: 50
+    limit: 30
+  - type: github
+    topic: marketing-automation
+    category: marketing_automation
+    min_stars: 50
+    limit: 30
+  - type: html_table                     # structured HTML table / JSON-LD extractor (urllib+BS4)
     url: "https://en.wikipedia.org/wiki/List_of_sovereign_states_and_dependent_territories_by_population"
     category: country
     limit: 30
