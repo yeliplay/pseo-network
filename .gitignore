@@ -10,3 +10,6 @@ site/.astro/
 ops/run.log
 ops/health.json
 data/raw/
+data/pseo_pipeline.db*
+pipeline/.runner.lock
+ALERT.md

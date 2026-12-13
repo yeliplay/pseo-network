@@ -1,0 +1,36 @@
+# Seed niches + discovery knobs. Edit freely; pipeline reads this at runtime.
+rate_limit_seconds: 0.4          # base polite delay between outbound requests (jitter added)
+min_data_points: 5               # Data Density Gate: entity needs >= this many non-null fields
+min_quality_score: 20            # page_matrix rows below this are flagged 'low_quality', not queued
+max_vs_pairs_per_category: 105   # cap Pattern-1 pairs (top-15 entities -> 105 pairs)
+
+niches:
+  - name: saas_crm                       # high-CPM B2B software
+    seed_terms: [crm software, sales crm, marketing automation software, help desk software]
+    modifiers: ["best {seed} for ", "{seed} vs ", "{seed} alternatives", "{seed} pricing", "{seed} cost", "{seed} integrations"]
+    wildcard_letters: "abcdefghijklmnopqrstuvwxyz"   # expanded on first modifier per seed (rate-limited)
+    subreddits: [saas, smallbusiness, sales]
+    categories: [crm, marketing_automation, helpdesk]
+  - name: salary_data                    # public-data cost/directory
+    seed_terms: ["salary", "average salary"]
+    modifiers: ["{occupation} salary", "average salary for {occupation}", "{occupation} vs {occupation} salary"]
+    wildcard_letters: "abcdefghij"
+    subreddits: [jobs, careeradvice]
+    categories: [occupation]
+
+# Pluggable structured-supply adapters (no competitor prose; facts only).
+entity_sources:
+  - type: local_jsonl                    # existing workspace datasets (BLS OEWS occupations)
+    path: data/raw/bls_oes.jsonl
+    category: occupation
+    name_field: occupation
+    entity_noun: occupation
+  - type: json_api                       # World Bank public API ([meta, rows] shape handled in adapter)
+    url: "https://api.worldbank.org/v2/country?format=json&per_page=100"
+    category: country
+    name_field: name
+    limit: 30                            # dry-run/seed size; raise for full runs
+  - type: html_table                     # structured HTML table / JSON-LD extractor (httpx+BS4)
+    url: "https://en.wikipedia.org/wiki/List_of_sovereign_states_and_dependent_territories_by_population"
+    category: country
+    limit: 30
