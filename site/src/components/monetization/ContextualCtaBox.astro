@@ -1,0 +1,60 @@
+---
+import { ENABLE_AFFILIATES, offersForNiche, withUtm } from "../../config/affiliates";
+
+interface Props { p: any }
+const { p } = Astro.props;
+const offers = ENABLE_AFFILIATES ? offersForNiche(p.niche) : [];
+
+function headline(): string {
+  if (p.niche === "salary") {
+    const occ = String(p.title).split(" Salary (BLS")[0];
+    const median = p.fields?.["Median wage"];
+    return median ? `Want to earn above the ${median} median for ${occ}?` : `Boost your earnings as ${occ}`;
+  }
+  if (p.niche === "places") {
+    const city = String(p.title).split(":")[0];
+    return `Planning a move or visit to ${city}?`;
+  }
+  if (p.niche === "ev-chargers") {
+    const city = String(p.title).replace(/^EV Charging Stations in /, "").split(",")[0];
+    return `Skip public charger wait times in ${city} — charge at home`;
+  }
+  return String(p.title);
+}
+const sub =
+  p.niche === "salary" ? "Tools that help workers land higher-paying roles:"
+  : p.niche === "places" ? "Practical help for your move or visit:"
+  : "Top-rated home charging options:";
+---
+{offers.length > 0 && (
+  <section class="cta-box" aria-label="Recommended tools">
+    <h2>{headline()}</h2>
+    <p class="cta-sub">{sub}</p>
+    {offers.map((o) => (
+      <div class="cta-offer">
+        <div class="cta-text">
+          <strong>{o.title}{o.badge && <span class="cta-badge">{o.badge}</span>}</strong>
+          <span>{o.subtitle}</span>
+          {o.disclosureText && <small>{o.disclosureText}</small>}
+        </div>
+        <a
+          class="cta-btn"
+          href={withUtm(o.url, p.niche, p.slug)}
+          rel="sponsored nofollow noopener"
+          target="_blank"
+        >{o.ctaText} →</a>
+      </div>
+    ))}
+  </section>
+)}
+<style>
+  .cta-box { border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .cta-box h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
+  .cta-sub { margin: 0 0 .75rem; color: #475569; }
+  .cta-offer { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .75rem 0; border-top: 1px solid #e2e8f0; }
+  .cta-text { display: flex; flex-direction: column; gap: .15rem; max-width: 36rem; }
+  .cta-text small { color: #64748b; }
+  .cta-badge { background: #0ea5e9; color: #fff; border-radius: 999px; padding: .1rem .5rem; font-size: .7rem; margin-left: .5rem; vertical-align: middle; }
+  .cta-btn { background: #0284c7; color: #fff; text-decoration: none; font-weight: 600; padding: .6rem 1rem; border-radius: 8px; white-space: nowrap; }
+  .cta-btn:hover { background: #0369a1; }
+</style>

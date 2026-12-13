@@ -1,0 +1,22 @@
+---
+import { AD_SLOT_PLACEHOLDERS } from "../../config/affiliates";
+
+interface Props { id?: string }
+const { id = "ad-slot" } = Astro.props;
+// Set PUBLIC_ADSENSE_CLIENT + PUBLIC_ADSENSE_SLOT in .env / Vercel env to go live;
+// until then this renders an empty, CLS-safe placeholder container.
+const client = import.meta.env.PUBLIC_ADSENSE_CLIENT as string | undefined;
+const slot = import.meta.env.PUBLIC_ADSENSE_SLOT as string | undefined;
+---
+{client && slot ? (
+  <div class="ad-slot" data-ad-slot={id} aria-hidden="true">
+    <ins class="adsbygoogle" style="display:block" data-ad-client={client} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    {/* AdSense approved? Paste your ad script once in this component. */}
+  </div>
+) : AD_SLOT_PLACEHOLDERS ? (
+  <div class="ad-slot ad-slot-empty" data-ad-slot={id} aria-hidden="true"></div>
+) : null}
+<style>
+  .ad-slot { min-height: 120px; margin: 1.25rem 0; }
+  .ad-slot-empty { border: 1px dashed transparent; }
+</style>

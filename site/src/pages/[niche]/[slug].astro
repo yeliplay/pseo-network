@@ -1,5 +1,9 @@
 ---
 import pages from "../../data/pages.json";
+import ContextualCtaBox from "../../components/monetization/ContextualCtaBox.astro";
+import StickyBottomBar from "../../components/monetization/StickyBottomBar.astro";
+import AdSlot from "../../components/monetization/AdSlot.astro";
+import { DISCLOSURE_TEXT, ENABLE_AFFILIATES } from "../../config/affiliates";
 export function getStaticPaths() {
   return pages.map((p) => ({ params: { niche: p.niche, slug: p.slug }, props: { p } }));
 }
@@ -20,8 +24,13 @@ const siblings = pages.filter((q) => q.niche === p.niche && q.slug !== p.slug).s
 <p><a href="/">Home</a> / <a href={`/${p.niche}/`}>{p.niche}</a></p>
 <h1>{p.title}</h1><p>{p.intro}</p>
 <table><tbody>{rows.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+<ContextualCtaBox p={p} />
+<AdSlot id="in-content" />
 {cols.length > 0 && <table><thead><tr>{cols.map((c) => <th>{c}</th>)}</tr></thead>
 <tbody>{p.table.map((r) => <tr>{cols.map((c) => <td>{r[c]}</td>)}</tr>)}</tbody></table>}
 <p>Source: <a href={p.source_url}>{p.source}</a></p>
 <h2>Related</h2><ul>{siblings.map((q) => <li><a href={`/${q.niche}/${q.slug}/`}>{q.title}</a></li>)}</ul>
-</main></body></html>
+{ENABLE_AFFILIATES && <p style="color:#64748b;font-size:.8rem;margin-top:1.5rem">{DISCLOSURE_TEXT}</p>}
+</main>
+<StickyBottomBar p={p} />
+</body></html>

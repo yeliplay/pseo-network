@@ -1,0 +1,34 @@
+---
+import { ENABLE_AFFILIATES, offersForNiche, withUtm } from "../../config/affiliates";
+
+interface Props { p: any }
+const { p } = Astro.props;
+const offer = ENABLE_AFFILIATES ? offersForNiche(p.niche)[0] : undefined;
+---
+{offer && (
+  <details class="sticky-bar" open>
+    <summary aria-label="Dismiss offer">✕</summary>
+    <span class="sticky-text"><strong>{offer.title}</strong></span>
+    <a
+      class="sticky-btn"
+      href={withUtm(offer.url, p.niche, p.slug)}
+      rel="sponsored nofollow noopener"
+      target="_blank"
+    >{offer.ctaText}</a>
+  </details>
+)}
+<style>
+  .sticky-bar { display: none; }
+  @media (max-width: 640px) {
+    .sticky-bar {
+      display: flex; align-items: center; gap: .6rem;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: #0f172a; color: #f8fafc; padding: .55rem .8rem;
+      font-size: .85rem; box-shadow: 0 -2px 12px rgba(15, 23, 42, .25);
+    }
+    .sticky-bar summary { cursor: pointer; list-style: none; color: #94a3b8; font-size: 1rem; }
+    .sticky-bar summary::-webkit-details-marker { display: none; }
+    .sticky-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sticky-btn { background: #0284c7; color: #fff; text-decoration: none; font-weight: 600; padding: .45rem .8rem; border-radius: 8px; white-space: nowrap; }
+  }
+</style>
